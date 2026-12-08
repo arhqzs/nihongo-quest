@@ -206,6 +206,15 @@ nav.tabs {
 .hero-txt { flex: 1; min-width: 0; }
 .hero-art { flex: none; width: 110px; }
 .hero-art svg { display: block; width: 100%; height: auto; }
+.hero-mascot { flex: none; width: 84px; align-self: flex-end; }
+.hero-mascot svg, .fb-mascot svg, .modal-mascot svg, .chat-mascot svg { display: block; width: 100%; height: auto; }
+.fb-mascot { position: absolute; left: 12px; top: 14px; width: 52px; }
+.feedback { position: relative; }
+.feedback.show { padding-left: 76px; }
+.modal-mascot { width: 92px; margin: 0 auto 4px; }
+.chat-intro { display: flex; align-items: center; gap: 14px; }
+.chat-intro > div { min-width: 0; }
+.chat-mascot { flex: none; width: 62px; }
 .hero-card h1 { font-family: var(--font-disp); margin: 0 0 6px; font-size: 1.35rem; text-wrap: balance; }
 .hero-card p { margin: 0 0 12px; color: var(--fg2); font-size: .95rem; }
 

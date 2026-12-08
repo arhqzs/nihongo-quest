@@ -54,7 +54,40 @@ const HERO_ART = '<svg viewBox="0 0 150 112" aria-hidden="true">'
   + '<rect x="0" y="94" width="150" height="4" rx="2" fill="var(--line2)"></rect>'
   + '</svg>';
 
-const UNIT_EMBLEMS = { u1: "あ", u2: "ん", u3: "ア", u4: "語", u5: "文", u6: "漢", u7: "形", u8: "会", u9: "字" };
+const UNIT_EMBLEMS = { u1: "あ", u2: "ん", u3: "ア", u4: "語", u5: "文", u6: "漢", u7: "形", u8: "会", u9: "字", u10: "助" };
+
+/* Mochi the shiba — the app's mascot. moods: happy, cheer, think */
+function mascotSVG(mood) {
+  const eyes = mood === "cheer"
+    ? '<circle cx="46" cy="58" r="4.5" fill="#3a2e24"></circle><circle cx="74" cy="58" r="4.5" fill="#3a2e24"></circle><circle cx="47.5" cy="56.5" r="1.5" fill="#fff"></circle><circle cx="75.5" cy="56.5" r="1.5" fill="#fff"></circle>'
+    : mood === "think"
+      ? '<circle cx="46" cy="59" r="3.5" fill="#3a2e24"></circle><circle cx="74" cy="59" r="3.5" fill="#3a2e24"></circle>'
+      : '<path d="M41 59 q5 -7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path><path d="M69 59 q5 -7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path>';
+  const mouth = mood === "cheer"
+    ? '<path d="M52 74 q8 11 16 0 z" fill="#3a2e24"></path><path d="M55 77 q5 5 10 0 z" fill="#e87a6a"></path>'
+    : mood === "think"
+      ? '<path d="M54 76 h12" stroke="#3a2e24" stroke-width="3" stroke-linecap="round" fill="none"></path>'
+      : '<path d="M52 73 q4 5 8 0 q4 5 8 0" stroke="#3a2e24" stroke-width="2.6" fill="none" stroke-linecap="round"></path>';
+  const extra = mood === "cheer"
+    ? '<path d="M16 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill="var(--gold)"></path><circle cx="104" cy="28" r="4" fill="var(--gold)"></circle>'
+    : mood === "think"
+      ? '<circle cx="101" cy="36" r="5" fill="var(--accent-soft)"></circle><circle cx="107" cy="25" r="3.5" fill="var(--accent-soft)"></circle>'
+      : "";
+  return '<svg viewBox="0 0 120 120" aria-hidden="true">'
+    + '<path d="M30 38 L22 12 L48 26 Z" fill="#e8964f"></path><path d="M31 34 L27 19 L42 27 Z" fill="#f7e8d3"></path>'
+    + '<path d="M90 38 L98 12 L72 26 Z" fill="#e8964f"></path><path d="M89 34 L93 19 L78 27 Z" fill="#f7e8d3"></path>'
+    + '<ellipse cx="60" cy="64" rx="40" ry="36" fill="#e8964f"></ellipse>'
+    + '<ellipse cx="60" cy="77" rx="29" ry="20" fill="#f7e8d3"></ellipse>'
+    + '<circle cx="46" cy="51" r="6" fill="#f7e8d3"></circle><circle cx="74" cy="51" r="6" fill="#f7e8d3"></circle>'
+    + eyes
+    + '<ellipse cx="60" cy="68" rx="5" ry="4" fill="#3a2e24"></ellipse>'
+    + mouth
+    + '<circle cx="33" cy="68" r="5" fill="#f2b1a0" opacity="0.7"></circle><circle cx="87" cy="68" r="5" fill="#f2b1a0" opacity="0.7"></circle>'
+    + '<path d="M28 94 q32 17 64 0 l5 13 q-37 15 -74 0 Z" fill="var(--red)"></path>'
+    + '<circle cx="60" cy="104" r="6" fill="var(--red)"></circle>'
+    + extra
+    + '</svg>';
+}
 
 /* decorative filler scenes, one per band color; they stretch to absorb a card's
    spare height so every unit card in a row levels out with no blank space */
@@ -491,9 +524,12 @@ function renderLearn() {
   } else {
     txt.append(el("p", null, "You finished every lesson! Keep your streak alive in Practice."));
   }
+  const mas = el("div", "hero-mascot");
+  mas.setAttribute("aria-hidden", "true");
+  mas.innerHTML = mascotSVG(started ? "cheer" : "happy");
   const art = el("div", "hero-art");
   art.innerHTML = HERO_ART;
-  hero.append(txt, art);
+  hero.append(mas, txt, art);
   v.append(hero);
 
   for (const u of UNITS) {
@@ -1073,6 +1109,10 @@ function showFeedback(ok, ex, res, gained) {
   const scroll = $("#lesson .lesson-scroll");
   if (!scroll) return;
   const fb = el("div", "feedback " + (ok ? "ok" : "no") + " show");
+  const fbm = el("div", "fb-mascot");
+  fbm.setAttribute("aria-hidden", "true");
+  fbm.innerHTML = mascotSVG(ok ? "cheer" : "think");
+  fb.append(fbm);
   const praise = ["すごい! (Amazing!)", "Correct!", "やった! (You did it!)", "Nice!", "Perfect!", "いいね! (Looking good!)"];
   fb.append(el("h3", null, ok ? pick(praise) + (gained ? "  +" + gained + " XP" : "") : "Not quite"));
   if (!ok) {
@@ -1129,6 +1169,10 @@ function finishLesson() {
   const sxp = S.xp, squick = S.quick, slesson = S.lesson;
   closeLesson();
   queueModal(done => showModal((box, close) => {
+    const mm = el("div", "modal-mascot");
+    mm.setAttribute("aria-hidden", "true");
+    mm.innerHTML = mascotSVG("cheer");
+    box.append(mm);
     box.append(el("h2", null, squick ? "Review complete!" : "Lesson complete!"));
     if (isReal) box.append(el("div", "end-stars", "★".repeat(stars) + "☆".repeat(3 - stars)));
     const stats = el("div", "end-stats");
@@ -1872,8 +1916,14 @@ function renderSensei() {
   v.innerHTML = "";
   const wrap = el("div", "chat-wrap");
   const intro = el("div", "chat-intro");
-  intro.append(el("h2", null, "先生 Sensei — ask me anything"));
-  intro.append(el("p", null, "Grammar mysteries, pronunciation, culture, study tips — if it's about Japanese, I'm in. Powered by Claude, using your own account."));
+  const cm = el("div", "chat-mascot");
+  cm.setAttribute("aria-hidden", "true");
+  cm.innerHTML = mascotSVG("happy");
+  intro.append(cm);
+  const it = el("div");
+  it.append(el("h2", null, "先生 Sensei — ask me anything"));
+  it.append(el("p", null, "Grammar mysteries, pronunciation, culture, study tips — if it's about Japanese, I'm in. Powered by Claude, using your own account."));
+  intro.append(it);
   wrap.append(intro);
   if (!chatTurns.length) {
     const chips = el("div", "chips-row");
