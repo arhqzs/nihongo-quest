@@ -238,6 +238,16 @@ nav.tabs {
 .lesson-body {
   flex: 1; overflow-y: auto; width: 100%;
 }
+.lesson-scroll.has-mascot { position: relative; }
+.q-mascot { position: absolute; right: 2px; top: 0; width: 60px; z-index: 2; pointer-events: none; }
+.q-mascot svg { width: 100%; height: auto; display: block; }
+.lesson-scroll.has-mascot .ex-prompt { padding-right: 70px; }
+@keyframes masc-jump { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-10px) scale(1.06); } 50% { transform: translateY(0); } 70% { transform: translateY(-6px); } }
+.masc-jump { animation: masc-jump .6s ease; }
+@keyframes masc-sad { 0% { transform: translateY(0); } 30% { transform: translateY(5px) rotate(-4deg); } 60% { transform: translateY(5px) rotate(4deg); } 100% { transform: translateY(4px); } }
+.masc-sad { animation: masc-sad .6s ease forwards; }
+@keyframes masc-talk { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.masc-talk { animation: masc-talk .3s ease; }
 .lesson-scroll {
   max-width: 720px; margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));

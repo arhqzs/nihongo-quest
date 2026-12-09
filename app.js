@@ -56,23 +56,29 @@ const HERO_ART = '<svg viewBox="0 0 150 112" aria-hidden="true">'
 
 const UNIT_EMBLEMS = { u1: "あ", u2: "ん", u3: "ア", u4: "語", u5: "文", u6: "漢", u7: "形", u8: "会", u9: "字", u10: "助" };
 
-/* Mochi the shiba — the app's mascot. moods: happy, cheer, think */
+/* Mochi the shiba — the app's mascot. moods: happy, cheer, think, sad */
 function mascotSVG(mood) {
   const eyes = mood === "cheer"
     ? '<circle cx="46" cy="58" r="4.5" fill="#3a2e24"></circle><circle cx="74" cy="58" r="4.5" fill="#3a2e24"></circle><circle cx="47.5" cy="56.5" r="1.5" fill="#fff"></circle><circle cx="75.5" cy="56.5" r="1.5" fill="#fff"></circle>'
     : mood === "think"
       ? '<circle cx="46" cy="59" r="3.5" fill="#3a2e24"></circle><circle cx="74" cy="59" r="3.5" fill="#3a2e24"></circle>'
-      : '<path d="M41 59 q5 -7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path><path d="M69 59 q5 -7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path>';
+      : mood === "sad"
+        ? '<path d="M41 57 q5 7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path><path d="M69 57 q5 7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path><ellipse cx="43" cy="66" rx="2.6" ry="4.5" fill="#8ec5f0"></ellipse><ellipse cx="77" cy="66" rx="2.6" ry="4.5" fill="#8ec5f0"></ellipse>'
+        : '<path d="M41 59 q5 -7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path><path d="M69 59 q5 -7 10 0" stroke="#3a2e24" stroke-width="3" fill="none" stroke-linecap="round"></path>';
   const mouth = mood === "cheer"
     ? '<path d="M52 74 q8 11 16 0 z" fill="#3a2e24"></path><path d="M55 77 q5 5 10 0 z" fill="#e87a6a"></path>'
     : mood === "think"
       ? '<path d="M54 76 h12" stroke="#3a2e24" stroke-width="3" stroke-linecap="round" fill="none"></path>'
-      : '<path d="M52 73 q4 5 8 0 q4 5 8 0" stroke="#3a2e24" stroke-width="2.6" fill="none" stroke-linecap="round"></path>';
+      : mood === "sad"
+        ? '<path d="M52 79 q8 -8 16 0" stroke="#3a2e24" stroke-width="2.8" fill="none" stroke-linecap="round"></path>'
+        : '<path d="M52 73 q4 5 8 0 q4 5 8 0" stroke="#3a2e24" stroke-width="2.6" fill="none" stroke-linecap="round"></path>';
   const extra = mood === "cheer"
     ? '<path d="M16 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill="var(--gold)"></path><circle cx="104" cy="28" r="4" fill="var(--gold)"></circle>'
     : mood === "think"
       ? '<circle cx="101" cy="36" r="5" fill="var(--accent-soft)"></circle><circle cx="107" cy="25" r="3.5" fill="var(--accent-soft)"></circle>'
-      : "";
+      : mood === "sad"
+        ? '<path d="M100 30 q4 8 0 12 q-4 -4 0 -12" fill="#8ec5f0"></path>'
+        : "";
   return '<svg viewBox="0 0 120 120" aria-hidden="true">'
     + '<path d="M30 38 L22 12 L48 26 Z" fill="#e8964f"></path><path d="M31 34 L27 19 L42 27 Z" fill="#f7e8d3"></path>'
     + '<path d="M90 38 L98 12 L72 26 Z" fill="#e8964f"></path><path d="M89 34 L93 19 L78 27 Z" fill="#f7e8d3"></path>'
@@ -151,7 +157,7 @@ function goalMin() { return (state.settings && state.settings.goalMin) || 15; }
 let state = {
   v: 1, xp: 0, lessons: {}, badges: [], days: {}, streak: 0, lastDay: null,
   counters: { write: 0, speak: 0, tutor: 0, traceXpDay: "", traceXpCount: 0 },
-  traced: {}, skin: "indigo", settings: { goalMin: 15, rate: 1 },
+  traced: {}, skin: "indigo", settings: { goalMin: 15, rate: 1, sfx: 1 },
 };
 function applySkin() {
   const s = state.skin || "indigo";
@@ -180,7 +186,7 @@ function mergeProgress(remote) {
     for (const k of ["write", "speak", "tutor"]) state.counters[k] = Math.max(state.counters[k], (remote.counters || {})[k] || 0);
     Object.assign(state.traced, remote.traced || {});
     if (remote.skin && SKINS.some(s => s.id === remote.skin)) state.skin = remote.skin;
-    if (remote.settings) state.settings = Object.assign({ goalMin: 15, rate: 1 }, state.settings, remote.settings);
+    if (remote.settings) state.settings = Object.assign({ goalMin: 15, rate: 1, sfx: 1 }, state.settings, remote.settings);
   } catch (e) { /* keep local */ }
 }
 function loadLocal() {
@@ -303,6 +309,42 @@ const AudioMod = {
     }
   },
 };
+
+/* ---------- sound effects (WebAudio, no files) ---------- */
+let actx = null;
+function playSfx(ok) {
+  if (state.settings && state.settings.sfx === 0) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime;
+    const mk = (freq, start, dur, type, vol) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t + start);
+      g.gain.linearRampToValueAtTime(vol, t + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + start + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t + start); o.stop(t + start + dur + 0.05);
+    };
+    if (ok) { mk(660, 0, 0.12, "sine", 0.18); mk(880, 0.1, 0.25, "sine", 0.18); }
+    else { mk(200, 0, 0.18, "square", 0.07); mk(150, 0.15, 0.28, "square", 0.07); }
+  } catch (e) { }
+}
+
+/* the small mascot beside each question */
+let lessonMascot = null, mascTimer = null;
+function setLessonMascot(mood, anim) {
+  if (!lessonMascot || !lessonMascot.isConnected) return;
+  lessonMascot.innerHTML = mascotSVG(mood);
+  lessonMascot.className = "q-mascot";
+  if (anim) { void lessonMascot.offsetWidth; lessonMascot.classList.add(anim); }
+}
+function mascotTalk() {
+  setLessonMascot("cheer", "masc-talk");
+  clearTimeout(mascTimer);
+  mascTimer = setTimeout(() => setLessonMascot("happy", ""), 650);
+}
 
 /* ---------- active-time tracking ---------- */
 let lastInteraction = Date.now();
@@ -1036,6 +1078,12 @@ function showItem() {
     S.queue[S.i] = ex;
   }
 
+  lessonMascot = el("div", "q-mascot");
+  lessonMascot.setAttribute("aria-hidden", "true");
+  lessonMascot.innerHTML = mascotSVG("happy");
+  scroll.append(lessonMascot);
+  scroll.classList.add("has-mascot");
+
   const r = EX_RENDERERS[ex.type];
   renderer = r(ex, scroll);
 
@@ -1108,10 +1156,13 @@ function showFeedback(ok, ex, res, gained) {
   if (!S) return;
   const scroll = $("#lesson .lesson-scroll");
   if (!scroll) return;
+  clearTimeout(mascTimer);
+  playSfx(ok);
+  setLessonMascot(ok ? "cheer" : "sad", ok ? "masc-jump" : "masc-sad");
   const fb = el("div", "feedback " + (ok ? "ok" : "no") + " show");
-  const fbm = el("div", "fb-mascot");
+  const fbm = el("div", "fb-mascot" + (ok ? " masc-jump" : " masc-sad"));
   fbm.setAttribute("aria-hidden", "true");
-  fbm.innerHTML = mascotSVG(ok ? "cheer" : "think");
+  fbm.innerHTML = mascotSVG(ok ? "cheer" : "sad");
   fb.append(fbm);
   const praise = ["すごい! (Amazing!)", "Correct!", "やった! (You did it!)", "Nice!", "Perfect!", "いいね! (Looking good!)"];
   fb.append(el("h3", null, ok ? pick(praise) + (gained ? "  +" + gained + " XP" : "") : "Not quite"));
@@ -1272,6 +1323,8 @@ const EX_RENDERERS = {
       b.onclick = () => {
         sel = idx;
         btns.forEach((x, i) => x.classList.toggle("sel", i === idx));
+        if (ex.kanaOpts && AudioMod.ready) AudioMod.speak(o);
+        mascotTalk();
         updateCheckState();
       };
       grid.append(b);
@@ -2112,6 +2165,18 @@ function renderSettings() {
   }
   prefs.append(segRow);
   v.append(prefs);
+
+  const sfxSec = el("div", "me-section");
+  sfxSec.append(el("h3", null, "Sound effects"));
+  sfxSec.append(el("p", "ex-sub", "The little chime and buzz on correct and wrong answers."));
+  const sRow = el("div", "seg-row");
+  for (const [val, label] of [[1, "On"], [0, "Off"]]) {
+    const b = el("button", "seg" + (((state.settings.sfx === 0 ? 0 : 1)) === val ? " active" : ""), label);
+    b.onclick = () => { state.settings.sfx = val; markDirty(); renderSettings(); if (val) playSfx(true); };
+    sRow.append(b);
+  }
+  sfxSec.append(sRow);
+  v.append(sfxSec);
 
   const audio = el("div", "me-section");
   audio.append(el("h3", null, "Voice speed"));
