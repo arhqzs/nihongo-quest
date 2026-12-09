@@ -660,24 +660,27 @@ function learnedKanaEntries(set) {
 function learnedKanjiEntries() { return learnedKanaEntries("j"); }
 
 /* ---------- exercise generation ---------- */
-function romajiDistractors(entry, pool, n) {
-  const sameRow = pool.filter(e => e !== entry && e.r !== entry.r);
-  const opts = new Set();
-  for (const e of shuffle(sameRow)) { if (opts.size >= n) break; opts.add(e.r); }
-  const fallback = ["a", "i", "u", "e", "o", "ka", "ki", "su", "to", "na", "mi", "ru", "ha"];
-  for (const f of shuffle(fallback)) { if (opts.size >= n) break; if (f !== entry.r) opts.add(f); }
-  return [...opts].slice(0, n);
-}
 function kanaDistractors(entry, pool, n) {
   const others = pool.filter(e => e !== entry && e.k !== entry.k && e.r !== entry.r);
   return sampleN(others, n).map(e => e.k);
 }
 
 function mcqKR(entry, pool) {
-  const wrong = romajiDistractors(entry, pool, 3);
-  const options = shuffle([entry.r, ...wrong]);
+  const wrong = [];
+  for (const e of shuffle(pool)) {
+    if (wrong.length >= 3) break;
+    if (e !== entry && e.r !== entry.r && !wrong.some(x => x.r === e.r)) wrong.push(e);
+  }
+  for (const k of ["あ", "い", "う", "え", "お", "か", "き", "す", "と", "な", "み", "る"]) {
+    if (wrong.length >= 3) break;
+    const e = KANA[k];
+    if (e.r !== entry.r && !wrong.some(x => x.r === e.r)) wrong.push(e);
+  }
+  const entries = shuffle([entry, ...wrong]);
+  const options = entries.map(e => e.r);
   return {
-    type: "mcq", big: entry.k, prompt: "What sound is this?", options, answer: options.indexOf(entry.r),
+    type: "mcq", big: entry.k, prompt: "What sound is this?", options, answer: entries.indexOf(entry),
+    say: entries.map(e => e.read || e.k),
     hint: entry.m ? "Memory hook: " + entry.m : "Say it out loud — trust your gut.",
     explain: `「${entry.k}」 is “${entry.r}”. ${entry.m || ""}`,
     improve: "Picture the memory hook every time you see it — after a few reps the sound pops up by itself.",
@@ -1323,7 +1326,10 @@ const EX_RENDERERS = {
       b.onclick = () => {
         sel = idx;
         btns.forEach((x, i) => x.classList.toggle("sel", i === idx));
-        if (ex.kanaOpts && AudioMod.ready) AudioMod.speak(o);
+        if (AudioMod.ready) {
+          const sayText = (ex.say && ex.say[idx]) || (ex.kanaOpts ? ((KANA[o] && KANA[o].read) || o) : null);
+          if (sayText) AudioMod.speak(sayText);
+        }
         mascotTalk();
         updateCheckState();
       };
